@@ -1,0 +1,466 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum Role {
+  MASTER_ADMIN
+  INSTITUTE_ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum LeadStage {
+  NEW
+  DEMO_SCHEDULED
+  DEMO_DONE
+  ADMISSION_OFFERED
+  ENROLLED
+  LOST
+}
+
+enum DemoResult {
+  GOOD
+  OK
+  NO_SHOW
+  NOT_INTERESTED
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  CHURNED
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+enum TaskPriority {
+  HIGH
+  NORMAL
+  LOW
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum AutomationTrigger {
+  FEE_DUE_3_DAYS
+  FEE_DUE_1_DAY
+  FEE_OVERDUE_2_DAYS
+  FEE_OVERDUE_5_DAYS
+  DEMO_DONE_GOOD
+  DEMO_DONE_OK
+  STUDENT_CHURNED
+  WINBACK_D3
+  WINBACK_D7
+  WINBACK_D14
+  LEAD_CAPTURED
+  DEMO_REMINDER
+}
+
+enum ActivityType {
+  STAGE_CHANGED
+  MESSAGE_SENT
+  TASK_CREATED
+  NOTE_ADDED
+  DEMO_RESULT_SET
+  CONVERTED_TO_STUDENT
+  FEE_REMINDER_SENT
+  STATUS_CHANGED
+}
+
+// ============================================================
+// MULTI-TENANCY — INSTITUTE (Tenant)
+// ============================================================
+
+model Institute {
+  id        String   @id @default(uuid())
+  name      String
+  subdomain String   @unique
+  address   String?
+  phone     String?
+  email     String?
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users            User[]
+  leads            Lead[]
+  students         Student[]
+  batches          Batch[]
+  messageTemplates MessageTemplate[]
+  automationRules  AutomationRule[]
+  tasks            Task[]
+  inviteTokens     InviteToken[]
+}
+
+// ============================================================
+// USERS & AUTH
+// ============================================================
+
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  password    String
+  firstName   String
+  lastName    String
+  phone       String?
+  role        Role
+  isActive    Boolean  @default(true)
+  instituteId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute Institute? @relation(fields: [instituteId], references: [id])
+
+  // Role-based relations
+  assignedLeads  Lead[]         @relation("LeadAssignedTo")
+  assignedTasks  Task[]         @relation("TaskAssignedTo")
+  createdTasks   Task[]         @relation("TaskCreatedBy")
+  batchTeachers  BatchTeacher[]
+  studentProfile Student?       @relation("StudentUser")
+}
+
+// Invite tokens for auto-generated invite links (Parent/Student registration)
+model InviteToken {
+  id          String    @id @default(uuid())
+  token       String    @unique @default(uuid())
+  email       String?
+  role        Role
+  instituteId String
+  usedAt      DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// LEAD PIPELINE (CRM Core)
+// ============================================================
+
+model Lead {
+  id              String      @id @default(uuid())
+  instituteId     String
+  assignedToId    String?
+  firstName       String
+  lastName        String?
+  phone           String
+  email           String?
+  source          String? // e.g., "website_demo_form", "referral", "walk-in"
+  stage           LeadStage   @default(NEW)
+  demoResult      DemoResult?
+  demoScheduledAt DateTime?
+  demoDoneAt      DateTime?
+  notes           String?
+  rating          Int? // Rating from demo feedback form (1–5)
+  isConverted     Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  assignedTo User?     @relation("LeadAssignedTo", fields: [assignedToId], references: [id])
+  student    Student?
+
+  activities        LeadActivity[]
+  communicationLogs CommunicationLog[]
+  tasks             Task[]
+}
+
+model LeadActivity {
+  id          String       @id @default(uuid())
+  leadId      String
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// STUDENT LIFECYCLE
+// ============================================================
+
+model Student {
+  id          String        @id @default(uuid())
+  instituteId String
+  leadId      String?       @unique
+  userId      String?       @unique // linked User account (role: STUDENT)
+  firstName   String
+  lastName    String?
+  phone       String
+  email       String?
+  parentName  String?
+  parentPhone String?
+  status      StudentStatus @default(ACTIVE)
+  enrolledAt  DateTime      @default(now())
+  churnedAt   DateTime?
+  monthlyFee  Float
+  batchId     String?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  lead      Lead?     @relation(fields: [leadId], references: [id])
+  user      User?     @relation("StudentUser", fields: [userId], references: [id])
+  batch     Batch?    @relation(fields: [batchId], references: [id])
+
+  feeRecords        FeeRecord[]
+  activities        StudentActivity[]
+  communicationLogs CommunicationLog[]
+  tasks             Task[]
+  winBackLogs       WinBackLog[]
+}
+
+model StudentActivity {
+  id          String       @id @default(uuid())
+  studentId   String
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// FEE MANAGEMENT
+// ============================================================
+
+model FeeRecord {
+  id            String    @id @default(uuid())
+  studentId     String
+  month         Int // 1-12
+  year          Int
+  amountDue     Float
+  amountPaid    Float     @default(0)
+  dueDate       DateTime
+  paidAt        DateTime?
+  status        FeeStatus @default(PENDING)
+  lateFeeAmount Float     @default(0)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student  Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  payments FeePayment[]
+
+  @@unique([studentId, month, year])
+}
+
+model FeePayment {
+  id            String   @id @default(uuid())
+  feeRecordId   String
+  amount        Float
+  paymentMethod String? // e.g., "UPI", "Cash", "Bank Transfer"
+  reference     String? // UPI transaction ID or receipt number
+  paidAt        DateTime @default(now())
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  feeRecord FeeRecord @relation(fields: [feeRecordId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// WIN-BACK SEQUENCES (Churned Student Recovery)
+// ============================================================
+
+model WinBackLog {
+  id          String            @id @default(uuid())
+  studentId   String
+  trigger     AutomationTrigger
+  sentAt      DateTime          @default(now())
+  status      MessageStatus     @default(QUEUED)
+  channel     MessageChannel    @default(WHATSAPP)
+  messageBody String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// TASKS (Teacher Action Items)
+// ============================================================
+
+model Task {
+  id           String       @id @default(uuid())
+  instituteId  String
+  assignedToId String
+  createdById  String
+  leadId       String?
+  studentId    String?
+  title        String
+  description  String?
+  priority     TaskPriority @default(NORMAL)
+  status       TaskStatus   @default(PENDING)
+  dueAt        DateTime?
+  doneAt       DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  assignedTo User      @relation("TaskAssignedTo", fields: [assignedToId], references: [id])
+  createdBy  User      @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  lead       Lead?     @relation(fields: [leadId], references: [id])
+  student    Student?  @relation(fields: [studentId], references: [id])
+}
+
+// ============================================================
+// WHATSAPP MESSAGE TEMPLATES
+// ============================================================
+
+model MessageTemplate {
+  id          String             @id @default(uuid())
+  instituteId String
+  name        String
+  channel     MessageChannel     @default(WHATSAPP)
+  trigger     AutomationTrigger?
+  body        String // Supports {{name}}, {{fee_amount}}, {{due_date}} placeholders
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  institute         Institute          @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  automationRules   AutomationRule[]
+  communicationLogs CommunicationLog[]
+}
+
+// ============================================================
+// AUTOMATION ENGINE
+// ============================================================
+
+model AutomationRule {
+  id          String            @id @default(uuid())
+  instituteId String
+  name        String
+  trigger     AutomationTrigger
+  templateId  String?
+  isActive    Boolean           @default(true)
+  delayHours  Int               @default(0) // delay after trigger
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  institute Institute        @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  template  MessageTemplate? @relation(fields: [templateId], references: [id])
+
+  automationLogs AutomationLog[]
+}
+
+model AutomationLog {
+  id           String            @id @default(uuid())
+  ruleId       String
+  leadId       String?
+  studentId    String?
+  trigger      AutomationTrigger
+  status       MessageStatus     @default(QUEUED)
+  executedAt   DateTime          @default(now())
+  errorMessage String?
+
+  rule AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// COMMUNICATION LOG (Audit Trail)
+// ============================================================
+
+model CommunicationLog {
+  id           String         @id @default(uuid())
+  leadId       String?
+  studentId    String?
+  templateId   String?
+  channel      MessageChannel @default(WHATSAPP)
+  status       MessageStatus  @default(QUEUED)
+  recipient    String // phone number or email
+  messageBody  String
+  sentAt       DateTime       @default(now())
+  deliveredAt  DateTime?
+  failedAt     DateTime?
+  errorMessage String?
+
+  lead     Lead?            @relation(fields: [leadId], references: [id])
+  student  Student?         @relation(fields: [studentId], references: [id])
+  template MessageTemplate? @relation(fields: [templateId], references: [id])
+}
+
+// ============================================================
+// BATCH / CLASS MANAGEMENT
+// ============================================================
+
+model Batch {
+  id          String   @id @default(uuid())
+  instituteId String
+  name        String // e.g., "Monday 5PM Science Batch"
+  subject     String?
+  grade       String?
+  schedule    String? // e.g., "Mon, Wed, Fri - 5:00 PM"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute  Institute          @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  teachers   BatchTeacher[]
+  students   Student[]
+  attendance AttendanceRecord[]
+}
+
+model BatchTeacher {
+  id        String   @id @default(uuid())
+  batchId   String
+  teacherId String
+  createdAt DateTime @default(now())
+
+  batch   Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  teacher User  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, teacherId])
+}
+
+// ============================================================
+// ATTENDANCE (Future-ready)
+// ============================================================
+
+model AttendanceRecord {
+  id        String   @id @default(uuid())
+  batchId   String
+  studentId String
+  date      DateTime @db.Date
+  isPresent Boolean  @default(false)
+  notes     String?
+  createdAt DateTime @default(now())
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, studentId, date])
+}

@@ -1,0 +1,195 @@
+import { StudentStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CommunicationsService } from '../communications/communications.service';
+export declare class CreateStudentDto {
+    leadId?: string;
+    firstName: string;
+    lastName?: string;
+    phone: string;
+    email?: string;
+    parentName?: string;
+    parentPhone?: string;
+    monthlyFee: number;
+    batchId?: string;
+    notes?: string;
+}
+export declare class StudentsService {
+    private prisma;
+    private comms;
+    constructor(prisma: PrismaService, comms: CommunicationsService);
+    create(dto: CreateStudentDto, instituteId: string): Promise<{
+        email: string | null;
+        firstName: string;
+        lastName: string | null;
+        phone: string;
+        instituteId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        leadId: string | null;
+        status: import("@prisma/client").$Enums.StudentStatus;
+        notes: string | null;
+        parentName: string | null;
+        parentPhone: string | null;
+        enrolledAt: Date;
+        churnedAt: Date | null;
+        monthlyFee: number;
+        userId: string | null;
+        batchId: string | null;
+    }>;
+    findAll(instituteId: string, status?: StudentStatus): Promise<({
+        batch: {
+            id: string;
+            name: string;
+        } | null;
+        _count: {
+            tasks: number;
+            feeRecords: number;
+        };
+    } & {
+        email: string | null;
+        firstName: string;
+        lastName: string | null;
+        phone: string;
+        instituteId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        leadId: string | null;
+        status: import("@prisma/client").$Enums.StudentStatus;
+        notes: string | null;
+        parentName: string | null;
+        parentPhone: string | null;
+        enrolledAt: Date;
+        churnedAt: Date | null;
+        monthlyFee: number;
+        userId: string | null;
+        batchId: string | null;
+    })[]>;
+    findOne(id: string): Promise<{
+        batch: {
+            instituteId: string;
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            subject: string | null;
+            grade: string | null;
+            schedule: string | null;
+        } | null;
+        tasks: {
+            instituteId: string;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            leadId: string | null;
+            studentId: string | null;
+            status: import("@prisma/client").$Enums.TaskStatus;
+            assignedToId: string;
+            description: string | null;
+            title: string;
+            priority: import("@prisma/client").$Enums.TaskPriority;
+            dueAt: Date | null;
+            doneAt: Date | null;
+            createdById: string;
+        }[];
+        communicationLogs: {
+            id: string;
+            leadId: string | null;
+            studentId: string | null;
+            templateId: string | null;
+            channel: import("@prisma/client").$Enums.MessageChannel;
+            status: import("@prisma/client").$Enums.MessageStatus;
+            errorMessage: string | null;
+            recipient: string;
+            messageBody: string;
+            sentAt: Date;
+            deliveredAt: Date | null;
+            failedAt: Date | null;
+        }[];
+        activities: {
+            id: string;
+            createdAt: Date;
+            studentId: string;
+            type: import("@prisma/client").$Enums.ActivityType;
+            description: string;
+            metadata: import("@prisma/client/runtime/client").JsonValue | null;
+        }[];
+        feeRecords: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            year: number;
+            studentId: string;
+            status: import("@prisma/client").$Enums.FeeStatus;
+            notes: string | null;
+            dueDate: Date;
+            month: number;
+            amountDue: number;
+            amountPaid: number;
+            paidAt: Date | null;
+            lateFeeAmount: number;
+        }[];
+    } & {
+        email: string | null;
+        firstName: string;
+        lastName: string | null;
+        phone: string;
+        instituteId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        leadId: string | null;
+        status: import("@prisma/client").$Enums.StudentStatus;
+        notes: string | null;
+        parentName: string | null;
+        parentPhone: string | null;
+        enrolledAt: Date;
+        churnedAt: Date | null;
+        monthlyFee: number;
+        userId: string | null;
+        batchId: string | null;
+    }>;
+    markChurned(id: string, userId: string): Promise<{
+        email: string | null;
+        firstName: string;
+        lastName: string | null;
+        phone: string;
+        instituteId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        leadId: string | null;
+        status: import("@prisma/client").$Enums.StudentStatus;
+        notes: string | null;
+        parentName: string | null;
+        parentPhone: string | null;
+        enrolledAt: Date;
+        churnedAt: Date | null;
+        monthlyFee: number;
+        userId: string | null;
+        batchId: string | null;
+    }>;
+    update(id: string, data: Partial<CreateStudentDto>): Promise<{
+        email: string | null;
+        firstName: string;
+        lastName: string | null;
+        phone: string;
+        instituteId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        leadId: string | null;
+        status: import("@prisma/client").$Enums.StudentStatus;
+        notes: string | null;
+        parentName: string | null;
+        parentPhone: string | null;
+        enrolledAt: Date;
+        churnedAt: Date | null;
+        monthlyFee: number;
+        userId: string | null;
+        batchId: string | null;
+    }>;
+    getOverdueCount(instituteId: string): Promise<number>;
+}
