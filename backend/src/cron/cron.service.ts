@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { TaskStatus, AutomationTrigger } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { AutomationTrigger } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationsService } from '../communications/communications.service';
 
@@ -11,6 +12,7 @@ export class CronService {
   ) {}
 
   /** Runs daily at 8:00 AM — processes fee reminders for all institutes */
+  @Cron('0 8 * * *', { name: 'daily-fee-reminders' })
   async runDailyFeeReminders() {
     console.log('[CRON] Running daily fee reminders...');
     const institutes = await this.prisma.institute.findMany({ where: { isActive: true } });
@@ -21,7 +23,8 @@ export class CronService {
     console.log('[CRON] Fee reminders complete.');
   }
 
-  /** Runs daily — sends win-back messages on D+7 and D+14 for churned students */
+  /** Runs daily at 9:00 AM — sends win-back messages on D+7 and D+14 for churned students */
+  @Cron('0 9 * * *', { name: 'win-back-sequences' })
   async runWinBackSequences() {
     console.log('[CRON] Running win-back sequences...');
     const now = new Date();
