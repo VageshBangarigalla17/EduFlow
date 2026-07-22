@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -139,6 +139,11 @@ export default function TemplatesPage() {
         <DialogContent className="max-w-lg mx-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit Template" : "New Message Template"}</DialogTitle>
+            <DialogDescription>
+              {editing
+                ? "Update this WhatsApp message template and its automation trigger."
+                : "Create a WhatsApp message template with variables and an automation trigger."}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
