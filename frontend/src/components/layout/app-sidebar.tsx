@@ -14,6 +14,7 @@ import {
   LogOut,
   MessageSquare,
   Zap,
+  Building2,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,11 @@ const navItems = [
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
+// Shown only to platform (master) admins.
+const masterNavItems = [
+  { label: "Tenants", href: "/tenants", icon: Building2 },
+];
+
 export function AppSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
@@ -46,6 +52,9 @@ export function AppSidebar() {
   const initials = user
     ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
     : "EF";
+
+  const items =
+    user?.role === "MASTER_ADMIN" ? [...masterNavItems, ...navItems] : navItems;
 
   return (
     <aside className="hidden md:flex flex-col w-64 border-r border-border bg-sidebar h-full shrink-0">
@@ -64,7 +73,7 @@ export function AppSidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navItems.map(({ label, href, icon: Icon }) => {
+        {items.map(({ label, href, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
             <Link key={href} href={href}>

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -190,6 +190,9 @@ export default function LeadsPage() {
         <DialogContent className="max-w-sm mx-auto">
           <DialogHeader>
             <DialogTitle>Add New Lead</DialogTitle>
+            <DialogDescription>
+              Manually add a lead to your pipeline.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -233,6 +236,9 @@ export default function LeadsPage() {
         <DialogContent className="max-w-sm mx-auto">
           <DialogHeader>
             <DialogTitle>Set Demo Result</DialogTitle>
+            <DialogDescription>
+              Record how the demo went to trigger the right follow-up.
+            </DialogDescription>
           </DialogHeader>
           {resultLead && (
             <div className="space-y-4">

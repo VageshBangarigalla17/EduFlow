@@ -19,6 +19,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -319,6 +320,9 @@ export default function SettingsPage() {
         <DialogContent className="max-w-sm mx-auto">
           <DialogHeader>
             <DialogTitle>Add Team Member</DialogTitle>
+            <DialogDescription>
+              Create a login for a teacher or admin in your institute.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
