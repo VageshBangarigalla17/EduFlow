@@ -1,18 +1,56 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { StudentStatus, ActivityType, AutomationTrigger } from '@prisma/client';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationsService } from '../communications/communications.service';
 
 export class CreateStudentDto {
+  @IsOptional()
+  @IsString()
   leadId?: string;
+
+  @IsString()
+  @IsNotEmpty()
   firstName: string;
+
+  @IsOptional()
+  @IsString()
   lastName?: string;
+
+  @IsString()
+  @IsNotEmpty()
   phone: string;
+
+  @ValidateIf((o: CreateStudentDto) => o.email !== undefined && o.email !== '')
+  @IsEmail()
   email?: string;
+
+  @IsOptional()
+  @IsString()
   parentName?: string;
+
+  @IsOptional()
+  @IsString()
   parentPhone?: string;
+
+  @IsNumber()
+  @Min(0)
   monthlyFee: number;
+
+  @IsOptional()
+  @IsString()
   batchId?: string;
+
+  @IsOptional()
+  @IsString()
   notes?: string;
 }
 

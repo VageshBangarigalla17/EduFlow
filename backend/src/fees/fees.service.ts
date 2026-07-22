@@ -1,20 +1,55 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { FeeStatus } from '@prisma/client';
+import {
+  IsDateString,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationsService } from '../communications/communications.service';
 
 export class CreateFeeRecordDto {
+  @IsString()
+  @IsNotEmpty()
   studentId: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(12)
   month: number;
+
+  @IsInt()
+  @Min(2000)
   year: number;
+
+  @IsNumber()
+  @Min(0)
   amountDue: number;
+
+  @IsDateString()
   dueDate: string;
 }
 
 export class MarkAsPaidDto {
+  @IsNumber()
+  @Min(0)
   amount: number;
+
+  @IsOptional()
+  @IsString()
   paymentMethod?: string;
+
+  @IsOptional()
+  @IsString()
   reference?: string;
+
+  @IsOptional()
+  @IsString()
   notes?: string;
 }
 

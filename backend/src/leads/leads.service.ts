@@ -1,26 +1,71 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { LeadStage, DemoResult, ActivityType, AutomationTrigger } from '@prisma/client';
+import {
+  IsDateString,
+  IsEmail,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationsService } from '../communications/communications.service';
 
 export class CreateLeadDto {
+  @IsString()
+  @IsNotEmpty()
   firstName: string;
+
+  @IsOptional()
+  @IsString()
   lastName?: string;
+
+  @IsString()
+  @IsNotEmpty()
   phone: string;
+
+  @ValidateIf((o: CreateLeadDto) => o.email !== undefined && o.email !== '')
+  @IsEmail()
   email?: string;
+
+  @IsOptional()
+  @IsString()
   source?: string;
+
+  @IsOptional()
+  @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
   rating?: number;
+
+  @IsOptional()
+  @IsString()
   instituteId: string;
+
+  @IsOptional()
+  @IsString()
   assignedToId?: string;
 }
 
 export class UpdateLeadStageDto {
+  @IsEnum(LeadStage)
   stage: LeadStage;
 }
 
 export class SetDemoResultDto {
+  @IsEnum(DemoResult)
   result: DemoResult;
+
+  @IsOptional()
+  @IsDateString()
   demoScheduledAt?: string;
 }
 
