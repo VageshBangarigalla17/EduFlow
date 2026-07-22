@@ -44,8 +44,7 @@ export class CommunicationsService {
         },
       });
 
-      // Mock send — in production swap with WhatsApp API call
-      const success = await this.mockSendWhatsApp(context.phone, messageBody);
+      const success = await this.sendWhatsApp(context.phone, messageBody);
 
       // Save communication log
       await this.prisma.communicationLog.create({
@@ -77,7 +76,7 @@ export class CommunicationsService {
       studentId?: string;
     },
   ) {
-    const success = await this.mockSendWhatsApp(dto.phone, dto.message);
+    const success = await this.sendWhatsApp(dto.phone, dto.message);
 
     return this.prisma.communicationLog.create({
       data: {
@@ -111,11 +110,47 @@ export class CommunicationsService {
     return template.replace(/\{\{(\w+)\}\}/g, (_, key) => context[key] ?? `{{${key}}}`);
   }
 
-  /** Mock WhatsApp sender — replace with Twilio/Meta API in production */
-  private async mockSendWhatsApp(phone: string, message: string): Promise<boolean> {
-    console.log(`[MOCK WhatsApp] To: ${phone}`);
-    console.log(`[MOCK WhatsApp] Message: ${message}`);
-    // Always succeeds in mock mode
-    return true;
+  /**
+   * WhatsApp sender. Uses a console mock by default; set USE_MOCK_WHATSAPP=false
+   * with WATI_API_URL + WATI_API_KEY to send real session messages via WATI.
+   */
+  private async sendWhatsApp(phone: string, message: string): Promise<boolean> {
+    const useMock = process.env.USE_MOCK_WHATSAPP !== 'false';
+
+    if (useMock) {
+      console.log(`[MOCK WhatsApp] To: ${phone}`);
+      console.log(`[MOCK WhatsApp] Message: ${message}`);
+      return true;
+    }
+
+    const apiUrl = process.env.WATI_API_URL;
+    const apiKey = process.env.WATI_API_KEY;
+    if (!apiUrl || !apiKey) {
+      console.error(
+        '[WhatsApp] USE_MOCK_WHATSAPP=false but WATI_API_URL/WATI_API_KEY are not set; message not sent',
+      );
+      return false;
+    }
+
+    try {
+      const endpoint = `${apiUrl.replace(/\/$/, '')}/api/v1/sendSessionMessage/${encodeURIComponent(phone)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: apiKey.startsWith('Bearer ') ? apiKey : `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ messageText: message }),
+      });
+
+      if (!res.ok) {
+        console.error(`[WhatsApp] Send failed (${res.status}): ${await res.text()}`);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('[WhatsApp] Send error:', err);
+      return false;
+    }
   }
 }
