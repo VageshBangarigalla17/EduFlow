@@ -20,6 +20,7 @@ Multi-tenant WhatsApp CRM for tuition centers. Two services:
   - `FRONTEND_URL="http://localhost:3000"`
 - `frontend/.env.local`:
   - `NEXT_PUBLIC_API_URL="http://localhost:4000/api"`
+- Optional backend WhatsApp vars: `USE_MOCK_WHATSAPP` defaults to mock (console log). Set `USE_MOCK_WHATSAPP=false` plus `WATI_API_URL` and `WATI_API_KEY` to send real WATI session messages. Keep it unset/`true` for local dev.
 
 ### Database
 - Schema is applied with `npx prisma db push` from `backend/` (there is no `prisma/migrations` directory).
@@ -28,5 +29,5 @@ Multi-tenant WhatsApp CRM for tuition centers. Two services:
 ### Non-obvious gotchas
 - Prisma 7 requires a driver adapter. `PrismaService` is constructed with `@prisma/adapter-pg` using `DATABASE_URL`; a bare `new PrismaClient()` throws `PrismaClientInitializationError` at boot.
 - Do NOT set `JWT_SECRET` in `backend/.env`. `JwtModule.register()` reads `process.env.JWT_SECRET` at module-load time (before `ConfigModule` loads `.env`) and falls back to a hardcoded default, while `JwtStrategy` reads it after `.env` is loaded. Defining it in `.env` produces a sign/verify secret mismatch and every authenticated request returns 401. Leaving it unset makes both paths use the same fallback secret.
-- Most write DTOs (e.g. `CreateLeadDto`) have no `class-validator` decorators, and `main.ts` enables `forbidNonWhitelisted`, so authenticated create endpoints reject all fields with a 400. The public `POST /api/leads/demo-feedback` endpoint (plain-object body, not validated) is the working lead-capture path used for smoke tests.
+- `main.ts` enables `forbidNonWhitelisted`, so every field in a class-based `@Body()` DTO must carry a `class-validator` decorator or the request is rejected with 400. The domain DTOs (`CreateLeadDto`, `CreateStudentDto`, `CreateFeeRecordDto`, etc.) are now decorated; keep new DTO fields decorated when extending them.
 - Backend `*.spec.ts` files are unmocked scaffolds (e.g. `providers: [FeesService]` with no `PrismaService`), so ~15 of 25 suites fail out of the box. This is pre-existing and unrelated to environment setup.
